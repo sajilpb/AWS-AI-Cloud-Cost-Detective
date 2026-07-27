@@ -1,0 +1,31 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import settings
+from database import Base, engine
+from routers import auth, resource_groups, scans, ws
+
+app = FastAPI(title="AI Cloud Cost Detective")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(resource_groups.router)
+app.include_router(scans.router)
+app.include_router(ws.router)
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    Base.metadata.create_all(bind=engine)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
